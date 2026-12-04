@@ -20,7 +20,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +49,7 @@ import com.queukat.sbsgeorgia.domain.model.ParsedTextField
 import com.queukat.sbsgeorgia.domain.model.StatementMoney
 import com.queukat.sbsgeorgia.domain.model.ThemeMode
 import com.queukat.sbsgeorgia.domain.service.MonthlyDeclarationActionPlanner
+import com.queukat.sbsgeorgia.domain.service.buildRollingIncomeSummary
 import com.queukat.sbsgeorgia.domain.usecase.ChartPoint
 import com.queukat.sbsgeorgia.domain.usecase.buildDeclarationCopyBundle
 import com.queukat.sbsgeorgia.ui.charts.ChartsScreen
@@ -242,10 +246,10 @@ private fun MonthsOverviewScenario() {
                                 snapshot =
                                 sampleSnapshot(
                                     month = YearMonth.of(2026, 3),
-                                    graph20 = "8450.00",
-                                    graph15 = "18450.00",
-                                    tax = "84.50",
-                                    originalTotal = "3000.00",
+                                    graph20 = "2700.00",
+                                    graph15 = "5400.00",
+                                    tax = "27.00",
+                                    originalTotal = "1000.00",
                                     workflowStatus = MonthlyWorkflowStatus.READY_TO_FILE
                                 ),
                                 canQuickSettleMonth = true,
@@ -255,10 +259,10 @@ private fun MonthsOverviewScenario() {
                                 snapshot =
                                 sampleSnapshot(
                                     month = YearMonth.of(2026, 2),
-                                    graph20 = "10000.00",
-                                    graph15 = "10000.00",
-                                    tax = "100.00",
-                                    originalTotal = "3500.00",
+                                    graph20 = "2700.00",
+                                    graph15 = "2700.00",
+                                    tax = "27.00",
+                                    originalTotal = "1000.00",
                                     workflowStatus = MonthlyWorkflowStatus.FILED
                                 ),
                                 canQuickSettleMonth = false,
@@ -282,10 +286,10 @@ private fun MonthDetailScenario() {
     val snapshot =
         sampleSnapshot(
             month = YearMonth.of(2026, 3),
-            graph20 = "8450.00",
-            graph15 = "18450.00",
-            tax = "84.50",
-            originalTotal = "3000.00",
+            graph20 = "2700.00",
+            graph15 = "5400.00",
+            tax = "27.00",
+            originalTotal = "1000.00",
             workflowStatus = MonthlyWorkflowStatus.READY_TO_FILE
         )
     MonthDetailScreen(
@@ -300,12 +304,12 @@ private fun MonthDetailScenario() {
                     id = 1L,
                     sourceType = IncomeSourceType.IMPORTED_STATEMENT,
                     incomeDate = LocalDate.of(2026, 3, 12),
-                    originalAmount = BigDecimal("3000.00"),
+                    originalAmount = BigDecimal("1000.00"),
                     originalCurrency = "USD",
                     sourceCategory = "Software services",
                     note = "Invoice 2026-03",
                     declarationInclusion = DeclarationInclusion.INCLUDED,
-                    gelEquivalent = BigDecimal("8450.00"),
+                    gelEquivalent = BigDecimal("2700.00"),
                     rateSource = FxRateSource.OFFICIAL_NBG_JSON,
                     manualFxOverride = false,
                     createdAtEpochMillis = 1L,
@@ -353,11 +357,11 @@ private fun ImportPreviewScenario() {
                     description = "FOR SOFTWARE SERVICES",
                     additionalInformation = "Invoice 001",
                     paidOut = StatementMoney(BigDecimal("0.00"), "USD"),
-                    paidIn = StatementMoney(BigDecimal("1250.00"), "USD"),
+                    paidIn = StatementMoney(BigDecimal("1000.00"), "USD"),
                     balance = StatementMoney(BigDecimal("4280.15"), "USD"),
                     suggestedInclusion = DeclarationInclusion.INCLUDED,
                     finalInclusion = DeclarationInclusion.INCLUDED,
-                    amount = "1250.00",
+                    amount = "1000.00",
                     currency = "USD",
                     sourceCategory = "Software services",
                     isTaxPaymentCandidate = false,
@@ -403,35 +407,58 @@ private fun ImportPreviewScenario() {
 
 @Composable
 private fun ChartsScenario() {
+    var selectedYear by remember { mutableIntStateOf(2026) }
+    val yearStates = remember { sampleTwoYearChartsUiStates() }
+    val currentState = yearStates[selectedYear] ?: yearStates.getValue(2026)
+
     ChartsScreen(
         innerPadding = PaddingValues(),
-        uiState =
-        ChartsUiState(
-            year = 2026,
-            availableYears = listOf(2026, 2025),
-            monthlyIncomePoints =
-            listOf(
-                ChartPoint(YearMonth.of(2026, 1).screenshotChartLabel(), BigDecimal("4200.00")),
-                ChartPoint(YearMonth.of(2026, 2).screenshotChartLabel(), BigDecimal("5800.00")),
-                ChartPoint(YearMonth.of(2026, 3).screenshotChartLabel(), BigDecimal("8450.00")),
-                ChartPoint(YearMonth.of(2026, 4).screenshotChartLabel(), BigDecimal("6250.00"))
-            ),
-            cumulativePoints =
-            listOf(
-                ChartPoint(YearMonth.of(2026, 1).screenshotChartLabel(), BigDecimal("4200.00")),
-                ChartPoint(YearMonth.of(2026, 2).screenshotChartLabel(), BigDecimal("10000.00")),
-                ChartPoint(YearMonth.of(2026, 3).screenshotChartLabel(), BigDecimal("18450.00")),
-                ChartPoint(YearMonth.of(2026, 4).screenshotChartLabel(), BigDecimal("24700.00"))
-            ),
-            ytdIncomeGel = BigDecimal("24700.00"),
-            peakMonthLabel = YearMonth.of(2026, 3).formatMonthYear(),
-            peakMonthIncomeGel = BigDecimal("8450.00"),
-            incomeMonthsCount = 4,
-            unresolvedMonthsCount = 0
-        ),
-        onYearSelected = {},
+        uiState = currentState,
+        onYearSelected = { year ->
+            if (year in yearStates) {
+                selectedYear = year
+            }
+        },
         onBack = {}
     )
+}
+
+private fun sampleTwoYearChartsUiStates(): Map<Int, ChartsUiState> {
+    val availableYears = listOf(2026, 2025)
+    val startAmounts = mapOf(2025 to 100, 2026 to 1300)
+    return availableYears.associateWith { year ->
+        val baseAmount = startAmounts.getValue(year)
+        var cumulative = BigDecimal.ZERO
+        val monthlyPoints = mutableListOf<ChartPoint>()
+        val cumulativePoints = mutableListOf<ChartPoint>()
+        var peakMonth = YearMonth.of(year, 1)
+        var peakAmount = BigDecimal.ZERO
+
+        for (month in 1..12) {
+            val yearMonth = YearMonth.of(year, month)
+            val amount = BigDecimal(baseAmount + (month - 1) * 100).setScale(2)
+            cumulative = cumulative.add(amount)
+            val label = yearMonth.screenshotChartLabel()
+            monthlyPoints += ChartPoint(label, amount)
+            cumulativePoints += ChartPoint(label, cumulative)
+            if (amount >= peakAmount) {
+                peakAmount = amount
+                peakMonth = yearMonth
+            }
+        }
+
+        ChartsUiState(
+            year = year,
+            availableYears = availableYears,
+            monthlyIncomePoints = monthlyPoints,
+            cumulativePoints = cumulativePoints,
+            ytdIncomeGel = cumulative,
+            peakMonthLabel = peakMonth.formatMonthYear(),
+            peakMonthIncomeGel = peakAmount,
+            incomeMonthsCount = 12,
+            unresolvedMonthsCount = 0
+        )
+    }
 }
 
 @Composable
@@ -472,20 +499,20 @@ private fun sampleDashboardSummary(): DashboardSummary {
     val currentDuePeriod =
         sampleSnapshot(
             month = YearMonth.of(2026, 3),
-            graph20 = "8450.00",
-            graph15 = "18450.00",
-            tax = "84.50",
-            originalTotal = "3000.00",
+            graph20 = "2700.00",
+            graph15 = "5400.00",
+            tax = "27.00",
+            originalTotal = "1000.00",
             workflowStatus = MonthlyWorkflowStatus.READY_TO_FILE
         )
     return DashboardSummary(
         taxpayerName = "Alex Example",
         registrationId = "123456789",
         setupComplete = true,
-        ytdIncomeGel = BigDecimal("24700.00"),
+        ytdIncomeGel = BigDecimal("5400.00"),
         unresolvedFxCount = 0,
         unsettledMonthsCount = 1,
-        paidTaxAmountGel = BigDecimal("184.50"),
+        paidTaxAmountGel = BigDecimal("27.00"),
         paymentMismatchMonthsCount = 0,
         currentDuePeriod = currentDuePeriod,
         nextReminderDay = 13
@@ -495,8 +522,30 @@ private fun sampleDashboardSummary(): DashboardSummary {
 private fun sampleHomeUiState(): HomeUiState {
     val summary = sampleDashboardSummary()
     val duePeriod = summary.currentDuePeriod ?: return HomeUiState(summary = summary)
+    val asOf = LocalDate.of(2026, 4, 8)
+    val rollingEntries =
+        (0 until 12).map { offset ->
+            val month = YearMonth.of(2025, 5).plusMonths(offset.toLong())
+            val amount = BigDecimal(3500 + offset * 300).setScale(2)
+            IncomeEntry(
+                id = (offset + 1).toLong(),
+                sourceType = IncomeSourceType.MANUAL,
+                incomeDate = month.atDay(5),
+                originalAmount = amount,
+                originalCurrency = "GEL",
+                sourceCategory = "Software services",
+                note = "",
+                declarationInclusion = DeclarationInclusion.INCLUDED,
+                gelEquivalent = amount,
+                rateSource = FxRateSource.NONE,
+                manualFxOverride = false,
+                createdAtEpochMillis = 0L,
+                updatedAtEpochMillis = 0L
+            )
+        }
     return HomeUiState(
         summary = summary,
+        rollingIncome = buildRollingIncomeSummary(rollingEntries, asOf),
         duePeriodQuickAccess =
         HomeDuePeriodQuickAccess(
             snapshot = duePeriod,

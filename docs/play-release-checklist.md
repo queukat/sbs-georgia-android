@@ -74,3 +74,17 @@ Do not substitute screenshots from the user's real bank data.
    Console when needed; distinguish submission from approved public availability.
 5. Save the final artifact paths and verification result. Update this runbook only
    for concrete differences found while following it.
+
+## Next-release backlog (Automated performance gate)
+
+> Planned for the next release after `1.0.12`:
+
+1. Re-attach `:baselineprofile` behind an opt-in Gradle flag (`-PincludeBaselineProfile=true`)
+   so routine debug builds stay fast while release/pre-deploy checks can run Macrobenchmark.
+2. Add a navigation and scroll benchmark (`FrameTimingMetric` for `Home` / `Months` / `Settings`
+   tab switches and list scrolling) alongside `StartupBenchmarks`.
+3. Add `scripts/run-perf-check.ps1` to run the `benchmarkRelease` suite on a disposable emulator
+   (~3–5 minutes), parse the generated `benchmarkData.json`, and print a `PASS`/`FAIL` summary
+   against P50/P95/P99 frame-time and startup budgets.
+4. Add a Compose stability configuration file (`java.time.*`, `java.math.BigDecimal`) and enable
+   Compose Compiler metrics on demand to catch unnecessary recompositions before release.
