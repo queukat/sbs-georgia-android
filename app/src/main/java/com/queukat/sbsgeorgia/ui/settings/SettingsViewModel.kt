@@ -8,6 +8,7 @@ import com.queukat.sbsgeorgia.R
 import com.queukat.sbsgeorgia.data.export.BackupRestoreLog
 import com.queukat.sbsgeorgia.data.export.safeUriDiagnostic
 import com.queukat.sbsgeorgia.data.export.toBackupDiagnosticSummary
+import com.queukat.sbsgeorgia.data.export.userFacingBackupErrorMessage
 import com.queukat.sbsgeorgia.domain.model.DeclarationFormConfig
 import com.queukat.sbsgeorgia.domain.model.ReminderConfig
 import com.queukat.sbsgeorgia.domain.model.SmallBusinessStatusConfig
@@ -67,6 +68,7 @@ constructor(
 ) : ViewModel() {
     private var persistedProfile: TaxpayerProfile? = null
     private var persistedStatusConfig: SmallBusinessStatusConfig? = null
+    private var persistedReminderConfig: ReminderConfig? = null
     private val validator =
         SettingsValidator(
             strings =
@@ -255,9 +257,13 @@ constructor(
                                 defaultReminderTime = input.defaultReminderTime,
                                 themeMode = current.themeMode
                             )
+                        val updatedProfile = input.setup.toTaxpayerProfile(persistedProfile)
+                        val updatedConfig = input.setup.toStatusConfig(persistedStatusConfig)
+                        val scheduleChanged =
+                            persistedReminderConfig.scheduleDiffersFrom(reminders)
                         upsertSettingsUseCase(
-                            profile = input.setup.toTaxpayerProfile(persistedProfile),
-                            config = input.setup.toStatusConfig(persistedStatusConfig),
+                            profile = updatedProfile,
+                            config = updatedConfig,
                             reminders = reminders,
                             formConfig =
                             DeclarationFormConfig(
@@ -266,7 +272,12 @@ constructor(
                                 monthlyIncomeField = current.monthlyIncomeField
                             )
                         )
-                        reminderScheduler.reschedule(reminders)
+                        persistedProfile = updatedProfile
+                        persistedStatusConfig = updatedConfig
+                        persistedReminderConfig = reminders
+                        if (scheduleChanged) {
+                            reminderScheduler.reschedule(reminders)
+                        }
                         _effects.emit(SettingsEffect.Saved)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -356,11 +367,7 @@ constructor(
             return
         }
         viewModelScope.launch {
-            _uiState.value =
-                _uiState.value.copy(
-                    isDataOperationInProgress = true,
-                    errorMessage = null
-                )
+            _uiState.value = _uiState.value.copy(isDataOperationInProgress = true)
             runCatching {
                 block()
             }.onFailure { error ->
@@ -370,15 +377,12 @@ constructor(
                 }
                 val summary = error.toBackupDiagnosticSummary()
                 BackupRestoreLog.error("SettingsVM", "$operationName failed: $summary", error)
-                val baseMessage = appContext.getString(R.string.settings_message_data_operation_failed)
-                val fullMessage =
-                    if (summary.isBlank()) {
-                        baseMessage
-                    } else {
-                        "$baseMessage\n\n$summary"
-                    }
-                _uiState.value = _uiState.value.copy(errorMessage = fullMessage)
-                _effects.emit(SettingsEffect.Message(fullMessage))
+                val userMessage =
+                    error.userFacingBackupErrorMessage(
+                        appContext,
+                        R.string.settings_message_data_operation_failed
+                    )
+                _effects.emit(SettingsEffect.Message(userMessage))
             }
             _uiState.value = _uiState.value.copy(isDataOperationInProgress = false)
         }
@@ -392,6 +396,7 @@ constructor(
         val declarationFormConfig = snapshot.formConfig
         persistedProfile = profile
         persistedStatusConfig = config
+        persistedReminderConfig = reminderConfig
         _uiState.value =
             SettingsFormReducer.loadedState(
                 currentState = _uiState.value,
@@ -431,6 +436,11 @@ constructor(
             0x7fffffff
         ).toInt()
 }
+
+private fun ReminderConfig?.scheduleDiffersFrom(next: ReminderConfig): Boolean = this == null ||
+    defaultReminderTime != next.defaultReminderTime ||
+    declarationRemindersEnabled != next.declarationRemindersEnabled ||
+    paymentRemindersEnabled != next.paymentRemindersEnabled
 
 private fun ReminderType.label(context: Context): String = context.getString(
     when (this) {

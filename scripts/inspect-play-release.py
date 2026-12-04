@@ -50,9 +50,9 @@ def main():
     response.raise_for_status()
     edit = response.json()["id"]
     edit_url = f"{base}/edits/{edit}"
-    print("Temporary Play API edit:", edit)
-    snapshot = {"package": package, "checkedAt": datetime.now(timezone.utc).isoformat()}
     try:
+        print("Temporary Play API edit:", edit)
+        snapshot = {"package": package, "checkedAt": datetime.now(timezone.utc).isoformat()}
         for resource in ("tracks", "bundles", "apks", "listings"):
             response = session.get(f"{edit_url}/{resource}", timeout=30)
             response.raise_for_status()

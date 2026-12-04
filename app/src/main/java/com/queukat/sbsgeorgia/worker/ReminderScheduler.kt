@@ -10,6 +10,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
@@ -21,7 +22,10 @@ constructor(
     @param:ApplicationContext private val context: Context,
     private val clock: Clock
 ) : ReminderSchedulePort {
+    private val mutationVersion = AtomicLong(0L)
+
     override fun cancelAll() {
+        mutationVersion.incrementAndGet()
         WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME)
     }
 
@@ -30,12 +34,16 @@ constructor(
     }
 
     override fun reschedule(config: ReminderConfig) {
+        mutationVersion.incrementAndGet()
         schedule(config, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
     }
 
     override suspend fun reconcile(config: ReminderConfig?) {
+        val versionBeforeQuery = mutationVersion.get()
         if (config == null || (!config.declarationRemindersEnabled && !config.paymentRemindersEnabled)) {
-            cancelAll()
+            if (mutationVersion.get() == versionBeforeQuery) {
+                cancelAll()
+            }
             return
         }
 
@@ -43,6 +51,9 @@ constructor(
         // a crash between enqueue and writing a stamp would otherwise hide lost work.
         val workManager = WorkManager.getInstance(context)
         val current = workManager.getWorkInfosForUniqueWorkFlow(UNIQUE_WORK_NAME).first()
+        if (mutationVersion.get() != versionBeforeQuery) {
+            return
+        }
         val matching = current.any { !it.state.isFinished && scheduleTag(config) in it.tags }
         if (matching) {
             ensureScheduled(config)

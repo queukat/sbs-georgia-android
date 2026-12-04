@@ -233,13 +233,23 @@ object HardeningRegressionChecks {
             val original = entry()
             val store = IncomeStore(listOf(original))
             val changed = original.copy(note = "newer note")
-            val useCase = ApplyManualFxOverrideUseCase(Rates(rate) { store.upsert(changed) }, store, clock)
+            val racingStore = object : IncomeRepository by store {
+                override suspend fun applyManualFxOverride(
+                    update: IncomeFxUpdate,
+                    units: Int,
+                    rateToGel: BigDecimal
+                ): Boolean {
+                    store.upsert(changed)
+                    return store.applyManualFxOverride(update, units, rateToGel)
+                }
+            }
+            val useCase = ApplyManualFxOverrideUseCase(racingStore, clock)
             check(runCatching { useCase(1L, 1, BigDecimal("2.8")) }.exceptionOrNull() is IllegalStateException)
             check(store.rows.value.single() == changed)
         }
         test("invalid manual FX is rejected before any write") {
             val store = IncomeStore(listOf(entry()))
-            val useCase = ApplyManualFxOverrideUseCase(Rates(rate), store, clock)
+            val useCase = ApplyManualFxOverrideUseCase(store, clock)
             check(runCatching { useCase(1L, 0, BigDecimal.ONE) }.isFailure)
             check(runCatching { useCase(1L, 1, BigDecimal.ZERO) }.isFailure)
             check(store.batchWrites == 0)

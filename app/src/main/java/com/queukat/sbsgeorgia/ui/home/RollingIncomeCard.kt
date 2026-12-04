@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,7 +26,13 @@ import com.queukat.sbsgeorgia.ui.common.formatMonthYear
 fun RollingIncomeCard(summary: RollingIncomeSummary) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val defaultEstimate = summary.monthlyMedianGel?.toPlainString().orEmpty()
-    var estimate by rememberSaveable(defaultEstimate, summary.asOf.toString()) { mutableStateOf(defaultEstimate) }
+    var userEdited by rememberSaveable { mutableStateOf(false) }
+    var estimate by rememberSaveable { mutableStateOf(defaultEstimate) }
+    LaunchedEffect(defaultEstimate) {
+        if (!userEdited) {
+            estimate = defaultEstimate
+        }
+    }
     val expectedIncome = estimate.trim().replace(',', '.').toBigDecimalOrNull()?.takeIf { it.signum() >= 0 }
     val projection = expectedIncome?.let(summary::projectNextMonth)
     val uriHandler = LocalUriHandler.current
@@ -89,9 +96,23 @@ fun RollingIncomeCard(summary: RollingIncomeSummary) {
             DecimalField(
                 label = stringResource(R.string.rolling_expected),
                 value = estimate,
-                onValueChange = { estimate = it },
+                onValueChange = {
+                    userEdited = true
+                    estimate = it
+                },
                 testTag = "rolling-income-estimate"
             )
+            if (userEdited && defaultEstimate.isNotEmpty() && estimate != defaultEstimate) {
+                TextButton(
+                    onClick = {
+                        userEdited = false
+                        estimate = defaultEstimate
+                    },
+                    modifier = Modifier.testTag("rolling-income-reset-median")
+                ) {
+                    Text(stringResource(R.string.rolling_reset_median))
+                }
+            }
             if (estimate.isNotBlank() && expectedIncome == null) {
                 Text(stringResource(R.string.rolling_invalid_estimate), color = MaterialTheme.colorScheme.error)
             }

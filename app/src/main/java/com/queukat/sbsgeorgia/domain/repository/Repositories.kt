@@ -63,6 +63,10 @@ interface IncomeRepository {
 
     /** Atomically compare each complete expected row and change only its FX fields. */
     suspend fun applyFxUpdates(updates: List<IncomeFxUpdate>): Int
+
+    /** Atomically verify the expected row, persist the manual FX override, and update the entry. */
+    suspend fun applyManualFxOverride(update: IncomeFxUpdate, units: Int, rateToGel: java.math.BigDecimal): Boolean =
+        applyFxUpdates(listOf(update)) == 1
 }
 
 interface MonthlyDeclarationRepository {

@@ -5,6 +5,7 @@ import com.queukat.sbsgeorgia.domain.model.FxRate
 import com.queukat.sbsgeorgia.domain.model.FxRateSource
 import com.queukat.sbsgeorgia.domain.model.IncomeEntry
 import com.queukat.sbsgeorgia.domain.model.IncomeFxUpdate
+import com.queukat.sbsgeorgia.domain.model.isIsoLikeCurrencyCode
 import com.queukat.sbsgeorgia.domain.model.normalizeCurrencyCode
 import com.queukat.sbsgeorgia.domain.model.requiresFxResolution
 import com.queukat.sbsgeorgia.domain.repository.FxRateFetchResult
@@ -110,7 +111,6 @@ constructor(
 class ApplyManualFxOverrideUseCase
 @Inject
 constructor(
-    private val fxRateRepository: FxRateRepository,
     private val incomeRepository: IncomeRepository,
     private val clock: Clock
 ) {
@@ -121,21 +121,17 @@ constructor(
             requireNotNull(incomeRepository.getById(entryId)) {
                 "Income entry $entryId was not found."
             }
-        val fxRate =
-            fxRateRepository.upsertManualOverride(
-                rateDate = entry.incomeDate,
-                currencyCode = entry.originalCurrency,
-                units = units,
-                rateToGel = rateToGel
-            )
+        require(isIsoLikeCurrencyCode(normalizeCurrencyCode(entry.originalCurrency))) {
+            "Invalid currency code."
+        }
         val update = entry.fxUpdate(
-            units = fxRate.units,
-            rateToGel = fxRate.rateToGel,
+            units = units,
+            rateToGel = rateToGel,
             rateSource = FxRateSource.MANUAL_OVERRIDE,
             manualOverride = true,
             clock = clock
         )
-        check(incomeRepository.applyFxUpdates(listOf(update)) == 1) {
+        check(incomeRepository.applyManualFxOverride(update, units, rateToGel)) {
             "The income entry changed or was deleted. Reopen it before applying a rate."
         }
         return update.applyTo(entry)

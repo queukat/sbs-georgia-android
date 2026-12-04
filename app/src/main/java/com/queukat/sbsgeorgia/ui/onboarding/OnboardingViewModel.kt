@@ -8,6 +8,7 @@ import com.queukat.sbsgeorgia.R
 import com.queukat.sbsgeorgia.data.export.BackupRestoreLog
 import com.queukat.sbsgeorgia.data.export.safeUriDiagnostic
 import com.queukat.sbsgeorgia.data.export.toBackupDiagnosticSummary
+import com.queukat.sbsgeorgia.data.export.userFacingBackupErrorMessage
 import com.queukat.sbsgeorgia.domain.repository.SettingsRepository
 import com.queukat.sbsgeorgia.domain.usecase.CompleteOnboardingUseCase
 import com.queukat.sbsgeorgia.domain.usecase.LoadOnboardingDocumentPreviewUseCase
@@ -156,16 +157,14 @@ constructor(
                     "restoreBackup failed ($uriDiag): $summary",
                     error
                 )
-                val baseMessage = appContext.getString(R.string.onboarding_restore_backup_failed)
                 _uiState.value =
                     _uiState.value.copy(
                         isRestoringBackup = false,
                         errorMessage =
-                        if (summary.isBlank()) {
-                            baseMessage
-                        } else {
-                            "$baseMessage\n\n$summary"
-                        }
+                        error.userFacingBackupErrorMessage(
+                            appContext,
+                            R.string.onboarding_restore_backup_failed
+                        )
                     )
             }
         }

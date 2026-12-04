@@ -21,11 +21,16 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,9 +82,21 @@ fun MonthsScreen(
     onOpenCharts: () -> Unit
 ) {
     var pendingQuickSettleMonth by rememberSaveable { mutableStateOf<String?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val completionFailedMessage = stringResource(R.string.month_completion_failed)
+
+    LaunchedEffect(uiState.completionFailed) {
+        if (uiState.completionFailed) {
+            snackbarHostState.showSnackbar(
+                message = completionFailedMessage,
+                duration = SnackbarDuration.Long
+            )
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             SbsTopAppBar(
                 title = stringResource(R.string.months_title),
@@ -166,14 +183,6 @@ fun MonthsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (uiState.completionFailed) {
-                item(key = "completion-error") {
-                    Text(
-                        stringResource(R.string.month_completion_failed),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
             item(key = "months-charts-action") {
                 SbsSecondaryButton(
                     label = stringResource(R.string.months_open_charts),

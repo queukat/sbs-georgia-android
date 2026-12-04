@@ -24,10 +24,15 @@
     <string name="rolling_no_entries">Нет записей о доходах</string>
     <string name="rolling_leaving">В следующем месяце из окна выйдет %1$s: %2$s.</string>
     <string name="rolling_expected">Ожидаемый доход в следующем месяце, GEL</string>
+    <string name="rolling_reset_median">Вернуть медиану</string>
     <string name="rolling_invalid_estimate">Введите сумму не меньше нуля.</string>
     <string name="rolling_no_forecast">Автопрогноз недоступен: нужны шесть завершённых месяцев с записями о доходах и разрешённые данные. Можно ввести своё ожидание.</string>
     <string name="rolling_median">Начальное ожидание — медиана итогов шести последних завершённых месяцев. Её можно изменить.</string>
     <string name="rolling_scenario">Сценарий = известный итог 12 месяцев − выбывающий месяц + ожидаемый доход. Предполагает отсутствие новых поступлений до конца текущего месяца. Это не точный прогноз и не проверка прошлых обязательств по НДС.</string>
     <string name="rolling_rule">Статья 165: общий порог регистрации — свыше 100 000 GEL учитываемого оборота за любые непрерывные 12 календарных месяцев; обратиться нужно в течение 2 рабочих дней после превышения. 90 000 GEL — раннее предупреждение, а не порог регистрации.</string>
     <string name="rolling_source">Налоговый кодекс · статья 165</string>
+    <string name="backup_error_unreadable_file">Не удалось прочитать выбранный файл. Проверьте доступ к файлу и попробуйте снова.</string>
+    <string name="backup_error_invalid_json">Выбранный файл не является корректным JSON-бэкапом.</string>
+    <string name="backup_error_unsupported_version">Эта резервная копия создана в неподдерживаемой версии приложения.</string>
+    <string name="backup_error_invalid_data">Файл резервной копии содержит повреждённые или несогласованные данные.</string>
 </resources>

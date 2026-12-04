@@ -20,12 +20,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,8 +109,18 @@ fun HomeScreen(
     val coroutineScope = rememberCoroutineScope()
     val copiedTemplate = stringResource(R.string.common_copied_template, "%1\$s")
     val shareTitle = stringResource(R.string.home_share_declaration_values_title)
+    val completionFailedMessage = stringResource(R.string.month_completion_failed)
     var showQuickSettleConfirmation by rememberSaveable { mutableStateOf(false) }
     var showStatistics by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.completionFailed) {
+        if (uiState.completionFailed) {
+            snackbarHostState.showSnackbar(
+                message = completionFailedMessage,
+                duration = SnackbarDuration.Long
+            )
+        }
+    }
 
     fun copy(label: String, value: String) {
         if (value.isBlank()) return
@@ -192,12 +204,6 @@ fun HomeScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (uiState.completionFailed) {
-                Text(
-                    stringResource(R.string.month_completion_failed),
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -225,7 +231,11 @@ fun HomeScreen(
                 Text(stringResource(R.string.home_import_pdf))
             }
 
-            uiState.rollingIncome?.let { RollingIncomeCard(it) }
+            val rollingIncome = uiState.rollingIncome
+            val urgentRollingIncome = rollingIncome?.takeIf { it.thresholdExceeded || it.warningNeeded }
+            if (urgentRollingIncome != null) {
+                RollingIncomeCard(urgentRollingIncome)
+            }
 
             if (summary != null) {
                 AppSection(title = stringResource(R.string.home_section_due_period)) {
@@ -244,6 +254,10 @@ fun HomeScreen(
                             onShareToTelegram = ::shareToTelegram
                         )
                     }
+                }
+
+                if (rollingIncome != null && urgentRollingIncome == null) {
+                    RollingIncomeCard(rollingIncome)
                 }
 
                 TextButton(onClick = { showStatistics = !showStatistics }) {

@@ -35,6 +35,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -306,5 +307,43 @@ class RepositoryConsistencyTest {
                 it.year == 2026 && it.month == 3
             }?.declarationFiledDate
         )
+    }
+
+    @Test
+    fun rejectedManualFxOverrideDoesNotPersistRate() = runTest {
+        val id = income.upsert(entry())
+        val original = requireNotNull(income.getById(id))
+        income.upsert(original.copy(note = "edited concurrently"))
+
+        val manualUpdate = IncomeFxUpdate(
+            expected = original,
+            gelEquivalent = BigDecimal("280.00"),
+            rateSource = FxRateSource.MANUAL_OVERRIDE,
+            manualOverride = true,
+            updatedAtEpochMillis = 10L
+        )
+        assertFalse(income.applyManualFxOverride(manualUpdate, units = 1, rateToGel = BigDecimal("2.80")))
+        assertNull(database.fxRateDao().getRate(original.incomeDate, "USD", manualOverride = true))
+    }
+
+    @Test
+    fun officialFxUpdateSkipsWhenManualOverrideExists() = runTest {
+        val firstId = income.upsert(entry())
+        val secondId = income.upsert(entry().copy(note = "second"))
+        val first = requireNotNull(income.getById(firstId))
+        val second = requireNotNull(income.getById(secondId))
+
+        val manualUpdate = IncomeFxUpdate(
+            expected = first,
+            gelEquivalent = BigDecimal("280.00"),
+            rateSource = FxRateSource.MANUAL_OVERRIDE,
+            manualOverride = true,
+            updatedAtEpochMillis = 10L
+        )
+        assertTrue(income.applyManualFxOverride(manualUpdate, units = 1, rateToGel = BigDecimal("2.80")))
+
+        val applied = income.applyFxUpdates(listOf(update(second)))
+        assertEquals(0, applied)
+        assertNull(requireNotNull(income.getById(secondId)).gelEquivalent)
     }
 }

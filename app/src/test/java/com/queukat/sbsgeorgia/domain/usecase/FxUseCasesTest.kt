@@ -140,11 +140,8 @@ class FxUseCasesTest {
                     )
                 )
             )
-        val fxRateRepository = FakeFxRateRepository()
-
         val updatedEntry =
             ApplyManualFxOverrideUseCase(
-                fxRateRepository = fxRateRepository,
                 incomeRepository = incomeRepository,
                 clock = fixedClock
             ).invoke(
@@ -161,7 +158,7 @@ class FxUseCasesTest {
     @Test
     fun applyManualFxOverrideRejectsNonPositiveUnitsAndRates() = runTest {
         val incomeRepository = FakeIncomeRepository(listOf(sampleEntry(8L, "100.00", "USD")))
-        val useCase = ApplyManualFxOverrideUseCase(FakeFxRateRepository(), incomeRepository, fixedClock)
+        val useCase = ApplyManualFxOverrideUseCase(incomeRepository, fixedClock)
 
         assertIllegalArgument("units") {
             useCase.invoke(8L, units = 0, rateToGel = BigDecimal("2.70"))

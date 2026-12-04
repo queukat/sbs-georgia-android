@@ -2,6 +2,7 @@ package com.queukat.sbsgeorgia.data.repository
 
 import androidx.room.withTransaction
 import com.queukat.sbsgeorgia.data.local.DeclarationFormConfigDao
+import com.queukat.sbsgeorgia.data.local.FxRateEntity
 import com.queukat.sbsgeorgia.data.local.ImportedTransactionDao
 import com.queukat.sbsgeorgia.data.local.IncomeEntryDao
 import com.queukat.sbsgeorgia.data.local.IncomeEntryEntity
@@ -15,6 +16,7 @@ import com.queukat.sbsgeorgia.data.local.toDomain
 import com.queukat.sbsgeorgia.data.local.toEntity
 import com.queukat.sbsgeorgia.domain.model.DeclarationFormConfig
 import com.queukat.sbsgeorgia.domain.model.DeclarationInclusion
+import com.queukat.sbsgeorgia.domain.model.FxRateSource
 import com.queukat.sbsgeorgia.domain.model.IncomeEntry
 import com.queukat.sbsgeorgia.domain.model.IncomeFxUpdate
 import com.queukat.sbsgeorgia.domain.model.MonthlyDeclarationRecord
@@ -23,11 +25,14 @@ import com.queukat.sbsgeorgia.domain.model.MonthlyWorkflowStatus
 import com.queukat.sbsgeorgia.domain.model.ReminderConfig
 import com.queukat.sbsgeorgia.domain.model.SmallBusinessStatusConfig
 import com.queukat.sbsgeorgia.domain.model.TaxpayerProfile
+import com.queukat.sbsgeorgia.domain.model.isIsoLikeCurrencyCode
+import com.queukat.sbsgeorgia.domain.model.normalizeCurrencyCode
 import com.queukat.sbsgeorgia.domain.repository.DeclarationFormConfigRepository
 import com.queukat.sbsgeorgia.domain.repository.IncomeRepository
 import com.queukat.sbsgeorgia.domain.repository.MonthlyDeclarationRepository
 import com.queukat.sbsgeorgia.domain.repository.SettingsRepository
 import com.queukat.sbsgeorgia.domain.service.MonthlyDeclarationPlanner
+import java.math.BigDecimal
 import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -124,20 +129,59 @@ constructor(
     }
 
     override suspend fun applyFxUpdates(updates: List<IncomeFxUpdate>): Int = database.withTransaction {
+        val fxRateDao = database.fxRateDao()
         var applied = 0
         updates.forEach { update ->
             val current = incomeEntryDao.getById(update.expected.id)?.toDomain()
             if (current != null && current == update.expected) {
-                applied += incomeEntryDao.updateFx(
-                    id = current.id,
-                    gelEquivalent = update.gelEquivalent,
-                    rateSource = update.rateSource,
-                    manualOverride = update.manualOverride,
-                    updatedAtEpochMillis = update.updatedAtEpochMillis
-                )
+                val blockedByManualOverride =
+                    !update.manualOverride &&
+                        fxRateDao.getRate(
+                            rateDate = current.incomeDate,
+                            currencyCode = normalizeCurrencyCode(current.originalCurrency),
+                            manualOverride = true
+                        ) != null
+                if (!blockedByManualOverride) {
+                    applied += incomeEntryDao.updateFx(
+                        id = current.id,
+                        gelEquivalent = update.gelEquivalent,
+                        rateSource = update.rateSource,
+                        manualOverride = update.manualOverride,
+                        updatedAtEpochMillis = update.updatedAtEpochMillis
+                    )
+                }
             }
         }
         applied
+    }
+
+    override suspend fun applyManualFxOverride(update: IncomeFxUpdate, units: Int, rateToGel: BigDecimal): Boolean {
+        require(units > 0 && rateToGel.signum() > 0) { "FX rate and units must be positive." }
+        val normalizedCurrency = normalizeCurrencyCode(update.expected.originalCurrency)
+        require(isIsoLikeCurrencyCode(normalizedCurrency)) { "Invalid currency code." }
+        return database.withTransaction {
+            val current = incomeEntryDao.getById(update.expected.id)?.toDomain()
+            if (current == null || current != update.expected) {
+                return@withTransaction false
+            }
+            database.fxRateDao().saveManualOverride(
+                FxRateEntity(
+                    rateDate = current.incomeDate,
+                    currencyCode = normalizedCurrency,
+                    units = units,
+                    rateToGel = rateToGel,
+                    source = FxRateSource.MANUAL_OVERRIDE,
+                    manualOverride = true
+                )
+            )
+            incomeEntryDao.updateFx(
+                id = current.id,
+                gelEquivalent = update.gelEquivalent,
+                rateSource = update.rateSource,
+                manualOverride = update.manualOverride,
+                updatedAtEpochMillis = update.updatedAtEpochMillis
+            ) == 1
+        }
     }
 
     override suspend fun deleteById(id: Long) {

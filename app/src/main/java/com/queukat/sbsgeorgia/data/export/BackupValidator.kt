@@ -48,7 +48,7 @@ constructor(private val json: Json) {
             runCatching { json.decodeFromString<AppBackupDocument>(content) }
                 .getOrElse { error ->
                     BackupRestoreLog.error("BackupValidator", "JSON decode failed", error)
-                    throw IllegalArgumentException("Backup JSON is invalid.", error)
+                    throw BackupValidationException("Backup JSON is invalid.", error)
                 }
 
         BackupRestoreLog.info(
@@ -65,11 +65,10 @@ constructor(private val json: Json) {
                 "tx=${document.importedTransactions.size})"
         )
 
-        require(document.formatVersion == 1) {
-            BackupRestoreLog.error(
-                "BackupValidator",
-                "Unsupported formatVersion=${document.formatVersion}"
-            )
+        requireLogged(
+            document.formatVersion == 1,
+            { "formatVersion=${document.formatVersion}" }
+        ) {
             "Unsupported backup format version ${document.formatVersion}."
         }
 
@@ -126,7 +125,7 @@ constructor(private val json: Json) {
 private inline fun <T, R> T.validateAs(label: String, block: T.() -> R): R = runCatching { block() }
     .getOrElse { error ->
         BackupRestoreLog.error("BackupValidator", "validateAs($label) failed", error)
-        throw IllegalArgumentException("Backup contains invalid $label.", error)
+        throw BackupValidationException("Backup contains invalid $label.", error)
     }
 
 private fun BackupRestorePlan.validateIntegrity() {
@@ -156,7 +155,7 @@ private fun BackupRestorePlan.validateIntegrity() {
     statusConfig?.let { entity ->
         requireLogged(
             entity.defaultTaxRatePercent.signum() >= 0,
-            { "defaultTaxRatePercent=${entity.defaultTaxRatePercent}" }
+            { "taxRateSign=${entity.defaultTaxRatePercent.signum()}" }
         ) {
             "Backup status config must have non-negative defaultTaxRatePercent."
         }
@@ -187,22 +186,19 @@ private fun BackupRestorePlan.validateIncomeEntries() {
     incomeEntries.forEach { entity ->
         requireLogged(
             entity.originalAmount.signum() > 0,
-            {
-                "id=${entity.id}, incomeDate=${entity.incomeDate}, " +
-                    "originalAmount=${entity.originalAmount}, currency=${entity.originalCurrency}"
-            }
+            { "id=${entity.id}, amountSign=${entity.originalAmount.signum()}" }
         ) {
             "Backup income entry '${entity.id}' must have positive originalAmount."
         }
         requireLogged(
             entity.gelEquivalent == null || entity.gelEquivalent.signum() >= 0,
-            { "id=${entity.id}, incomeDate=${entity.incomeDate}, gelEquivalent=${entity.gelEquivalent}" }
+            { "id=${entity.id}, gelSign=${entity.gelEquivalent?.signum()}" }
         ) {
             "Backup income entry '${entity.id}' has a negative GEL amount."
         }
         requireLogged(
             isIsoLikeCurrencyCode(entity.originalCurrency),
-            { "id=${entity.id}, originalCurrency=${entity.originalCurrency}" }
+            { "id=${entity.id}, currencyValid=false" }
         ) {
             "Backup income entry '${entity.id}' must have valid originalCurrency."
         }
@@ -213,25 +209,19 @@ private fun BackupRestorePlan.validateFxRates() {
     fxRates.forEach { entity ->
         requireLogged(
             isIsoLikeCurrencyCode(entity.currencyCode),
-            { "id=${entity.id}, rateDate=${entity.rateDate}, currencyCode=${entity.currencyCode}" }
+            { "id=${entity.id}, currencyValid=false" }
         ) {
             "Backup FX rate '${entity.id}' must have valid currencyCode."
         }
         requireLogged(
             entity.units > 0,
-            {
-                "id=${entity.id}, rateDate=${entity.rateDate}, " +
-                    "currency=${entity.currencyCode}, units=${entity.units}"
-            }
+            { "id=${entity.id}, units=${entity.units}" }
         ) {
             "Backup FX rate '${entity.id}' must have positive units."
         }
         requireLogged(
             entity.rateToGel.signum() > 0,
-            {
-                "id=${entity.id}, rateDate=${entity.rateDate}, " +
-                    "currency=${entity.currencyCode}, rateToGel=${entity.rateToGel}"
-            }
+            { "id=${entity.id}, rateSign=${entity.rateToGel.signum()}" }
         ) {
             "Backup FX rate '${entity.id}' must have positive rateToGel."
         }
@@ -265,10 +255,7 @@ private fun BackupRestorePlan.validateTransactionLinkage() {
             val linkedIncomeEntry = incomeEntriesBySourceFingerprint[entity.transactionFingerprint]
             requireLogged(
                 linkedIncomeEntry != null,
-                {
-                    "txId=${entity.id}, statementId=${entity.statementId}, " +
-                        "incomeDate=${entity.incomeDate}, fp=${entity.transactionFingerprint}"
-                }
+                { "txId=${entity.id}, statementId=${entity.statementId}, hasIncomeDate=${entity.incomeDate != null}" }
             ) {
                 "Backup imported transaction '${entity.transactionFingerprint}' is included but has " +
                     "no linked income entry."
@@ -278,7 +265,7 @@ private fun BackupRestorePlan.validateTransactionLinkage() {
                 checkedIncomeEntry.originalAmount.signum() > 0,
                 {
                     "txId=${entity.id}, incomeId=${checkedIncomeEntry.id}, " +
-                        "originalAmount=${checkedIncomeEntry.originalAmount}"
+                        "amountSign=${checkedIncomeEntry.originalAmount.signum()}"
                 }
             ) {
                 "Backup imported transaction '${entity.transactionFingerprint}' has linked income entry " +
@@ -374,7 +361,7 @@ private fun BackupRestorePlan.validateMonthlyRecords() {
             {
                 "periodKey=${entity.periodKey}, workflowStatus=${entity.workflowStatus}, " +
                     "zeroPrepared=${entity.zeroDeclarationPrepared}, " +
-                    "paymentAmountGel=${entity.paymentAmountGel}, " +
+                    "paymentAmountSign=${entity.paymentAmountGel?.signum()}, " +
                     "hasFiledDate=${entity.declarationFiledDate != null}, " +
                     "hasSentDate=${entity.paymentSentDate != null}, " +
                     "hasCreditedDate=${entity.paymentCreditedDate != null}"
@@ -400,17 +387,18 @@ private inline fun requireLogged(condition: Boolean, crossinline logDetails: () 
     if (!condition) {
         val message = lazyMessage()
         BackupRestoreLog.error("BackupValidator", "$message | ${logDetails()}")
-        throw IllegalArgumentException(message)
+        throw BackupValidationException(message)
     }
 }
 
 private inline fun <T, K> List<T>.requireUniqueBy(label: String, keySelector: (T) -> K) {
     val uniqueCount = map(keySelector).toSet().size
     if (uniqueCount != size) {
+        val message = "Backup contains duplicate $label."
         BackupRestoreLog.error(
             "BackupValidator",
             "Duplicate check failed for $label (total=$size, unique=$uniqueCount)"
         )
+        throw BackupValidationException(message)
     }
-    require(uniqueCount == size) { "Backup contains duplicate $label." }
 }

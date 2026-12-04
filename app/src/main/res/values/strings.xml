@@ -24,10 +24,15 @@
     <string name="rolling_no_entries">No income entries</string>
     <string name="rolling_leaving">Next month, %1$s leaves the window: %2$s.</string>
     <string name="rolling_expected">Expected income next month, GEL</string>
+    <string name="rolling_reset_median">Reset to median</string>
     <string name="rolling_invalid_estimate">Enter a non-negative amount.</string>
     <string name="rolling_no_forecast">Automatic forecast unavailable: six completed months with income entries and resolved data are required. You can enter your own estimate.</string>
     <string name="rolling_median">The initial estimate is the median of the last six completed monthly totals. You can change it.</string>
     <string name="rolling_scenario">Scenario = known 12-month total − outgoing month + expected income. Assumes no further income this month. This is not a guaranteed forecast or an assessment of past VAT obligations.</string>
     <string name="rolling_rule">Article 165: the general registration threshold is more than GEL 100,000 of qualifying turnover in any consecutive 12 calendar months; apply within 2 business days of crossing it. GEL 90,000 is an early warning, not a registration threshold.</string>
     <string name="rolling_source">Tax Code · Article 165</string>
+    <string name="backup_error_unreadable_file">Could not read the selected file. Check file access and try again.</string>
+    <string name="backup_error_invalid_json">The selected file is not a valid JSON backup.</string>
+    <string name="backup_error_unsupported_version">This backup was created by an unsupported app version.</string>
+    <string name="backup_error_invalid_data">The backup file contains inconsistent or corrupted records.</string>
 </resources>
