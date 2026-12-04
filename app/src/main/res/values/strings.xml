@@ -19,8 +19,11 @@
     <string name="rolling_distance">Difference to GEL 100,000</string>
     <string name="rolling_next_month">Scenario: %1$s</string>
     <string name="rolling_scope">Based only on recorded included income, not confirmed VAT-taxable turnover. Missing income and foreign-client services need separate review.</string>
+    <string name="rolling_what_is_threshold" formatted="false">GEL 100,000 over any 12 consecutive months is Georgia\’s mandatory VAT (18%) registration threshold. It does not cancel Small Business Status (1%, GEL 500,000 calendar-year limit).</string>
+    <string name="rolling_consequences" formatted="false">What happens if missed: if qualifying turnover exceeds GEL 100,000 and you do not register for VAT within 2 business days, RS.ge may assess 18% VAT on excess transactions plus penalties and late interest.</string>
+    <string name="rolling_export_note">Foreign clients: services supplied to clients outside Georgia (export of services) are generally outside Georgian VAT and may not count toward this threshold. Verify mixed income with an accountant or RS.ge.</string>
     <string name="rolling_hide">Hide details</string>
-    <string name="rolling_details">Breakdown and forecast</string>
+    <string name="rolling_details">Threshold guide &amp; forecast</string>
     <string name="rolling_no_entries">No income entries</string>
     <string name="rolling_leaving">Next month, %1$s leaves the window: %2$s.</string>
     <string name="rolling_expected">Expected income next month, GEL</string>

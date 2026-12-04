@@ -28,6 +28,6 @@
     <string name="workflow_status_settled">Закрыто</string>
     <string name="workflow_status_overdue">Просрочено</string>
     <string name="fx_rate_source_none">Не задано</string>
-    <string name="fx_rate_source_official_nbg_json">Официальный NBG JSON</string>
-    <string name="fx_rate_source_manual_override">Ручное переопределение</string>
+    <string name="fx_rate_source_official_nbg_json">Официальный курс НБГ (NBG)</string>
+    <string name="fx_rate_source_manual_override">Введён вручную</string>
 </resources>

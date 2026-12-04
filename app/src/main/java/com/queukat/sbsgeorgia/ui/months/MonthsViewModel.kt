@@ -58,7 +58,7 @@ constructor(
             }.combine(completionFailed) { state, failed -> state.copy(completionFailed = failed) }
             .stateIn(
                 viewModelScope,
-                SharingStarted.WhileSubscribed(5_000),
+                SharingStarted.Lazily,
                 MonthsUiState()
             )
 

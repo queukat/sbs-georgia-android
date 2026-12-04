@@ -59,7 +59,7 @@ constructor(
                 }
             )
         }.combine(completionFailed) { state, failed -> state.copy(completionFailed = failed) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+            .stateIn(viewModelScope, SharingStarted.Lazily, HomeUiState())
 
     fun settleCurrentDuePeriod() {
         if (isCompleting) return

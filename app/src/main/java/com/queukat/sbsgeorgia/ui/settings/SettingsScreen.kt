@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -337,112 +335,121 @@ fun SettingsScreen(
                 onSendFeedback = onSendFeedback
             )
         }
-        Column(
-            modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(contentPadding),
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            SettingsGroup(
-                title = stringResource(R.string.settings_group_profile_sbs),
-                testTag = "settings-group-profile-sbs"
-            ) {
-                DocumentImportSection(
-                    uiState = uiState,
-                    onImportRegistryExtract = onImportRegistryExtract,
-                    onImportCertificate = onImportCertificate
-                )
+            item(key = "settings-group-profile-sbs") {
+                SettingsGroup(
+                    title = stringResource(R.string.settings_group_profile_sbs),
+                    testTag = "settings-group-profile-sbs"
+                ) {
+                    DocumentImportSection(
+                        uiState = uiState,
+                        onImportRegistryExtract = onImportRegistryExtract,
+                        onImportCertificate = onImportCertificate
+                    )
 
-                uiState.preview?.let { preview ->
-                    DocumentPreviewSection(
-                        preview = preview,
-                        isActionEnabled = !uiState.isSaving && !uiState.isDataOperationInProgress,
-                        onApplyPreview = onApplyPreview
+                    uiState.preview?.let { preview ->
+                        DocumentPreviewSection(
+                            preview = preview,
+                            isActionEnabled = !uiState.isSaving && !uiState.isDataOperationInProgress,
+                            onApplyPreview = onApplyPreview
+                        )
+                    }
+
+                    TaxpayerSettingsSection(
+                        uiState = uiState,
+                        onRegistrationIdChanged = onRegistrationIdChanged,
+                        onDisplayNameChanged = onDisplayNameChanged,
+                        onLegalFormChanged = onLegalFormChanged,
+                        onRegistrationDateChanged = onRegistrationDateChanged,
+                        onLegalAddressChanged = onLegalAddressChanged,
+                        onActivityTypeChanged = onActivityTypeChanged
+                    )
+
+                    SmallBusinessStatusSection(
+                        uiState = uiState,
+                        onCertificateNumberChanged = onCertificateNumberChanged,
+                        onCertificateIssuedDateChanged = onCertificateIssuedDateChanged,
+                        onEffectiveDateChanged = onEffectiveDateChanged,
+                        onTaxRateChanged = onTaxRateChanged
                     )
                 }
-
-                TaxpayerSettingsSection(
-                    uiState = uiState,
-                    onRegistrationIdChanged = onRegistrationIdChanged,
-                    onDisplayNameChanged = onDisplayNameChanged,
-                    onLegalFormChanged = onLegalFormChanged,
-                    onRegistrationDateChanged = onRegistrationDateChanged,
-                    onLegalAddressChanged = onLegalAddressChanged,
-                    onActivityTypeChanged = onActivityTypeChanged
-                )
-
-                SmallBusinessStatusSection(
-                    uiState = uiState,
-                    onCertificateNumberChanged = onCertificateNumberChanged,
-                    onCertificateIssuedDateChanged = onCertificateIssuedDateChanged,
-                    onEffectiveDateChanged = onEffectiveDateChanged,
-                    onTaxRateChanged = onTaxRateChanged
-                )
             }
 
-            SettingsGroup(
-                title = stringResource(R.string.settings_group_declaration),
-                testTag = "settings-group-declaration"
-            ) {
-                DeclarationFormSettingsSection(
-                    uiState = uiState,
-                    onIncludeCumulativeIncomeChanged = onIncludeCumulativeIncomeChanged,
-                    onIncludeMonthlyIncomeChanged = onIncludeMonthlyIncomeChanged,
-                    onMonthlyIncomeFieldChanged = onMonthlyIncomeFieldChanged
-                )
+            item(key = "settings-group-declaration") {
+                SettingsGroup(
+                    title = stringResource(R.string.settings_group_declaration),
+                    testTag = "settings-group-declaration"
+                ) {
+                    DeclarationFormSettingsSection(
+                        uiState = uiState,
+                        onIncludeCumulativeIncomeChanged = onIncludeCumulativeIncomeChanged,
+                        onIncludeMonthlyIncomeChanged = onIncludeMonthlyIncomeChanged,
+                        onMonthlyIncomeFieldChanged = onMonthlyIncomeFieldChanged
+                    )
+                }
             }
 
-            SettingsGroup(
-                title = stringResource(R.string.settings_group_reminders),
-                testTag = "settings-group-reminders"
-            ) {
-                ReminderSettingsSection(
-                    uiState = uiState,
-                    notificationPermissionGranted = notificationPermissionGranted,
-                    testReminderType = testReminderType,
-                    testReminderDelaySeconds = testReminderDelaySeconds,
-                    onDefaultReminderTimeChanged = onDefaultReminderTimeChanged,
-                    onDeclarationReminderDaysChanged = onDeclarationReminderDaysChanged,
-                    onPaymentReminderDaysChanged = onPaymentReminderDaysChanged,
-                    onDeclarationEnabledChanged = onDeclarationEnabledChanged,
-                    onPaymentEnabledChanged = onPaymentEnabledChanged,
-                    onRequestNotificationPermission = onRequestNotificationPermission,
-                    onTestReminderTypeChanged = { testReminderTypeName = it.name },
-                    onTestReminderDelayChanged = { testReminderDelaySeconds = it },
-                    onScheduleTestReminder = onScheduleTestReminder
-                )
+            item(key = "settings-group-reminders") {
+                SettingsGroup(
+                    title = stringResource(R.string.settings_group_reminders),
+                    testTag = "settings-group-reminders"
+                ) {
+                    ReminderSettingsSection(
+                        uiState = uiState,
+                        notificationPermissionGranted = notificationPermissionGranted,
+                        testReminderType = testReminderType,
+                        testReminderDelaySeconds = testReminderDelaySeconds,
+                        onDefaultReminderTimeChanged = onDefaultReminderTimeChanged,
+                        onDeclarationReminderDaysChanged = onDeclarationReminderDaysChanged,
+                        onPaymentReminderDaysChanged = onPaymentReminderDaysChanged,
+                        onDeclarationEnabledChanged = onDeclarationEnabledChanged,
+                        onPaymentEnabledChanged = onPaymentEnabledChanged,
+                        onRequestNotificationPermission = onRequestNotificationPermission,
+                        onTestReminderTypeChanged = { testReminderTypeName = it.name },
+                        onTestReminderDelayChanged = { testReminderDelaySeconds = it },
+                        onScheduleTestReminder = onScheduleTestReminder
+                    )
+                }
             }
 
-            SettingsGroup(
-                title = stringResource(R.string.settings_group_data_backup),
-                testTag = "settings-group-data-backup"
-            ) {
-                DataManagementSection(
-                    uiState = uiState,
-                    onExportIncomeEntriesCsv = onExportIncomeEntriesCsv,
-                    onExportMonthlySummariesCsv = onExportMonthlySummariesCsv,
-                    onExportBackupJson = onExportBackupJson,
-                    onImportBackupJson = onImportBackupJson
-                )
+            item(key = "settings-group-data-backup") {
+                SettingsGroup(
+                    title = stringResource(R.string.settings_group_data_backup),
+                    testTag = "settings-group-data-backup"
+                ) {
+                    DataManagementSection(
+                        uiState = uiState,
+                        onExportIncomeEntriesCsv = onExportIncomeEntriesCsv,
+                        onExportMonthlySummariesCsv = onExportMonthlySummariesCsv,
+                        onExportBackupJson = onExportBackupJson,
+                        onImportBackupJson = onImportBackupJson
+                    )
+                }
             }
 
-            SettingsGroup(
-                title = stringResource(R.string.settings_group_appearance),
-                testTag = "settings-group-appearance"
-            ) {
-                AppearanceSettingsSection(
-                    selectedThemeMode = uiState.themeMode,
-                    onThemeModeChanged = onThemeModeChanged
-                )
+            item(key = "settings-group-appearance") {
+                SettingsGroup(
+                    title = stringResource(R.string.settings_group_appearance),
+                    testTag = "settings-group-appearance"
+                ) {
+                    AppearanceSettingsSection(
+                        selectedThemeMode = uiState.themeMode,
+                        onThemeModeChanged = onThemeModeChanged
+                    )
+                }
             }
 
-            SettingsGroup(
-                title = stringResource(R.string.settings_group_help),
-                testTag = "settings-group-help"
-            ) {
-                HelpFeedbackSection(onOpenHelpFaq = { showHelpFaq = true })
+            item(key = "settings-group-help") {
+                SettingsGroup(
+                    title = stringResource(R.string.settings_group_help),
+                    testTag = "settings-group-help"
+                ) {
+                    HelpFeedbackSection(onOpenHelpFaq = { showHelpFaq = true })
+                }
             }
         }
     }

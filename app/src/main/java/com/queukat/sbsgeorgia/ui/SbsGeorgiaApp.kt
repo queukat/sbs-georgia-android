@@ -1,5 +1,9 @@
 package com.queukat.sbsgeorgia.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
@@ -13,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -130,11 +135,12 @@ fun SbsGeorgiaApp() {
                 }
             }
         ) { innerPadding ->
+            val saveableStateHolderDecorator = rememberSaveableStateHolderNavEntryDecorator<NavKey>()
+            val viewModelStoreDecorator = rememberViewModelStoreNavEntryDecorator<NavKey>()
             val entryDecorators =
-                listOf(
-                    rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-                    rememberViewModelStoreNavEntryDecorator()
-                )
+                remember(saveableStateHolderDecorator, viewModelStoreDecorator) {
+                    listOf(saveableStateHolderDecorator, viewModelStoreDecorator)
+                }
             val appEntryProvider =
                 entryProvider<NavKey> {
                     entry<HomeDestination> {
@@ -248,7 +254,13 @@ fun SbsGeorgiaApp() {
 
             NavDisplay(
                 entries = currentEntries,
-                onBack = navigationState::pop
+                onBack = navigationState::pop,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(120)) togetherWith fadeOut(animationSpec = tween(90))
+                },
+                popTransitionSpec = {
+                    fadeIn(animationSpec = tween(120)) togetherWith fadeOut(animationSpec = tween(90))
+                }
             )
         }
         if (appSetupUiState.shouldShowQuickStartGuide) {

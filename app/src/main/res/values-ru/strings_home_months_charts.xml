@@ -7,7 +7,7 @@
     <string name="home_section_quick_actions">Быстрые действия</string>
     <string name="home_setup_complete">Заполнение завершено</string>
     <string name="home_ytd_income">Доход с начала года</string>
-    <string name="home_unresolved_fx_entries">Неразрешённые FX-записи</string>
+    <string name="home_unresolved_fx_entries">Валютные записи без курса</string>
     <string name="home_unsettled_months">Незакрытые месяцы</string>
     <string name="home_paid_taxes">Оплачено налогов</string>
     <string name="home_tax_mismatch_months">Месяцы с расхождением по налогу</string>
@@ -49,8 +49,8 @@
     <string name="charts_section_yearly_cumulative">Накопительный итог года в GEL</string>
     <string name="charts_ytd_income">Доход за выбранный год</string>
     <string name="charts_income_months">Месяцев с доходом</string>
-    <string name="charts_unresolved_months">Месяцы с неразрешённым FX</string>
-    <string name="charts_unresolved_entries">Записи с неразрешённым FX</string>
+    <string name="charts_unresolved_months">Месяцы без курса валюты</string>
+    <string name="charts_unresolved_entries">Записи без курса валюты</string>
     <string name="charts_peak_month">Пиковый месяц</string>
     <string name="charts_peak_month_value">%1$s · %2$s</string>
     <string name="charts_peak_month_empty">Пока нет доходов</string>

@@ -71,7 +71,11 @@ fun RollingIncomeCard(summary: RollingIncomeSummary) {
                 formatAmount(it, "GEL")
             )
         }
-        Text(stringResource(R.string.rolling_scope), style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.rolling_what_is_threshold),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("rolling-income-details")) {
             Text(stringResource(if (expanded) R.string.rolling_hide else R.string.rolling_details))
         }
@@ -123,6 +127,9 @@ fun RollingIncomeCard(summary: RollingIncomeSummary) {
             )
             Text(stringResource(R.string.rolling_scenario))
             Text(stringResource(R.string.rolling_rule))
+            Text(stringResource(R.string.rolling_consequences))
+            Text(stringResource(R.string.rolling_export_note))
+            Text(stringResource(R.string.rolling_scope), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { uriHandler.openUri("https://matsne.gov.ge/en/document/view/1043717") }) {
                 Text(stringResource(R.string.rolling_source))
             }
